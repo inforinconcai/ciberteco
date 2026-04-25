@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Alerta de Seguridad</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #fff;
+    font-family: 'Courier New', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Efecto de scanlines */
+  .bg {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(255, 0, 0, 0.025) 2px,
+      rgba(255, 0, 0, 0.025) 4px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Efecto de ruido/parpadeo de pantalla */
+  .noise {
+    position: fixed;
+    inset: 0;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    animation: flicker 0.15s infinite;
+  }
+
+  @keyframes flicker {
+    0%, 100% { opacity: 0.03; }
+    50% { opacity: 0.05; }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    width: 92%;
+    max-width: 400px;
+    text-align: center;
+    padding: 2rem 1.5rem;
+  }
+
+  /* --- FASE 1: HACKEO --- */
+  #phase-hack { display: flex; flex-direction: column; align-items: center; }
+
+  .skull {
+    font-size: 72px;
+    animation: pulse 0.5s infinite alternate;
+    filter: drop-shadow(0 0 20px #ff000088);
+  }
+
+  @keyframes pulse {
+    from { transform: scale(1); }
+    to   { transform: scale(1.1); }
+  }
+
+  .alert-badge {
+    display: inline-block;
+    background: #ff0000;
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    padding: 5px 16px;
+    border-radius: 3px;
+    margin: 1.25rem 0 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    animation: blink 0.6s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.35; }
+  }
+
+  .main-text {
+    font-size: 22px;
+    font-weight: 700;
+    color: #ff2222;
+    line-height: 1.3;
+    margin: 0.5rem 0 0.75rem;
+    text-shadow: 0 0 30px #ff000077;
+    letter-spacing: -0.01em;
+  }
+
+  .sub-text {
+    font-size: 13px;
+    color: #ff6666;
+    margin-bottom: 1.5rem;
+    line-height: 1.7;
+  }
+
+  /* Líneas de datos falsos */
+  .data-lines {
+    width: 100%;
+    text-align: left;
+    margin-bottom: 1.5rem;
+    min-height: 120px;
+    background: rgba(255,0,0,0.04);
+    border: 1px solid rgba(255,0,0,0.15);
+    border-radius: 6px;
+    padding: 0.75rem 1rem;
+  }
+
+  .data-line {
+    font-size: 12px;
+    color: #ff4444;
+    opacity: 0;
+    animation: appear 0.4s ease forwards;
+    line-height: 1.8;
+  }
+
+  .data-line.ok   { color: #ff6666; }
+  .data-line.warn { color: #ffaa00; }
+
+  @keyframes appear {
+    from { opacity: 0; transform: translateX(-6px); }
+    to   { opacity: 0.85; transform: translateX(0); }
+  }
+
+  /* Barra de progreso */
+  .progress-wrap {
+    background: #1a0000;
+    border: 1px solid rgba(255,0,0,0.25);
+    border-radius: 4px;
+    height: 8px;
+    width: 100%;
+    overflow: hidden;
+    margin-bottom: 0.6rem;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #cc0000, #ff0000);
+    width: 100%;
+    transition: width 1s linear;
+    box-shadow: 0 0 10px #ff0000;
+  }
+
+  .countdown {
+    font-size: 13px;
+    color: #ff4444;
+    letter-spacing: 0.05em;
+  }
+
+  /* --- FASE 2: REVELACIÓN --- */
+  #phase-reveal {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .check-icon {
+    font-size: 72px;
+    animation: popIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    filter: drop-shadow(0 0 20px #22c55e88);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0); opacity: 0; }
+    to   { transform: scale(1); opacity: 1; }
+  }
+
+  .reveal-badge {
+    display: inline-block;
+    background: #15803d;
+    color: #fff;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    padding: 5px 16px;
+    border-radius: 3px;
+    margin: 1.25rem 0 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .reveal-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #4ade80;
+    line-height: 1.3;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 20px #22c55e55;
+  }
+
+  .reveal-card {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    text-align: left;
+    margin-top: 0.5rem;
+  }
+
+  .reveal-card p {
+    font-size: 14px;
+    color: #cccccc;
+    line-height: 1.75;
+    margin-bottom: 1rem;
+  }
+
+  .reveal-card p:last-child { margin-bottom: 0; }
+
+  .highlight {
+    color: #ffffff;
+    font-weight: 700;
+    border-left: 3px solid #ff4444;
+    display: block;
+    padding-left: 0.75rem;
+    margin: 0.75rem 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .tip-list {
+    list-style: none;
+    margin-top: 0.75rem;
+  }
+
+  .tip-list li {
+    font-size: 13px;
+    color: #aaaaaa;
+    padding: 0.3rem 0;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .tip-list li::before {
+    content: "→";
+    color: #4ade80;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div class="noise"></div>
+
+<div class="container">
+
+  <!-- FASE 1: Simulación de hackeo -->
+  <div id="phase-hack">
+    <div class="skull">☠️</div>
+    <div class="alert-badge">⚠ alerta de seguridad</div>
+    <p class="main-text">Estamos obteniendo toda la información de tu teléfono</p>
+    <p class="sub-text" id="sub-text">Iniciando extracción de datos del dispositivo...</p>
+    <div class="data-lines" id="data-lines"></div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="bar"></div>
+    </div>
+    <p class="countdown" id="countdown">Completando en 15 segundos...</p>
+  </div>
+
+  <!-- FASE 2: Revelación educativa -->
+  <div id="phase-reveal">
+    <div class="check-icon">✅</div>
+    <div class="reveal-badge">Demo de ciberseguridad</div>
+    <p class="reveal-title">Esto fue una simulación</p>
+    <div class="reveal-card">
+      <p>No se accedió a <strong style="color:#fff">ningún dato</strong> de tu dispositivo. La cámara, los contactos, las fotos y la ubicación están completamente a salvo.</p>
+      <span class="highlight">Sin embargo, en un ataque real de Quishing, esta página podría haber sido maliciosa.</span>
+      <p>Consejos para protegerte de ataques con QR:</p>
+      <ul class="tip-list">
+        <li>Verificá la URL antes de abrirla</li>
+        <li>Desconfiá de QRs en lugares públicos sin contexto</li>
+        <li>Nunca ingreses contraseñas desde un QR desconocido</li>
+        <li>Usá un lector de QR que muestre la URL antes de abrirla</li>
+        <li>Si pedís algo online, verificá que el QR de pago sea legítimo</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const fakeData = [
+    { text: "> Contactos: 847 encontrados...",       cls: "ok"  },
+    { text: "> Fotos y videos: 2.341 archivos...",   cls: "ok"  },
+    { text: "> Ubicación GPS: obtenida",             cls: "warn"},
+    { text: "> WhatsApp: accediendo a mensajes...",  cls: "ok"  },
+    { text: "> Cuentas de email: 2 detectadas",      cls: "ok"  },
+    { text: "> Contraseñas guardadas: 12 items",     cls: "warn"},
+    { text: "> Datos bancarios: capturando...",      cls: "warn"},
+    { text: "> IMEI: 35826409182736",                cls: "ok"  },
+    { text: "> Cookies de sesión: extraídas",        cls: "ok"  },
+    { text: "> Transmitiendo a servidor remoto...",  cls: "warn"},
+  ];
+
+  const dl       = document.getElementById('data-lines');
+  const bar      = document.getElementById('bar');
+  const cd       = document.getElementById('countdown');
+  const subText  = document.getElementById('sub-text');
+  const phaseH   = document.getElementById('phase-hack');
+  const phaseR   = document.getElementById('phase-reveal');
+
+  let lineIndex = 0;
+  let timeLeft  = 15;
+
+  // Agregar una línea de dato falso cada ~1.3s
+  const lineInterval = setInterval(() => {
+    if (lineIndex < fakeData.length) {
+      const d   = document.createElement('div');
+      d.className = 'data-line ' + fakeData[lineIndex].cls;
+      d.textContent = fakeData[lineIndex].text;
+      dl.appendChild(d);
+      lineIndex++;
+      dl.scrollTop = dl.scrollHeight;
+    }
+  }, 1350);
+
+  // Actualizar sub-texto a mitad del proceso
+  setTimeout(() => {
+    subText.textContent = "Copiando archivos y credenciales guardadas...";
+  }, 7000);
+
+  // Countdown y barra de progreso
+  const tickInterval = setInterval(() => {
+    timeLeft--;
+    bar.style.width = (timeLeft / 15 * 100) + '%';
+    cd.textContent = 'Completando en ' + timeLeft + ' segundo' + (timeLeft !== 1 ? 's' : '') + '...';
+
+    if (timeLeft <= 0) {
+      clearInterval(tickInterval);
+      clearInterval(lineInterval);
+      showReveal();
+    }
+  }, 1000);
+
+  function showReveal() {
+    phaseH.style.transition = 'opacity 0.6s';
+    phaseH.style.opacity    = '0';
+    setTimeout(() => {
+      phaseH.style.display  = 'none';
+      phaseR.style.display  = 'flex';
+    }, 600);
+  }
+</script>
+</body>
+</html>
